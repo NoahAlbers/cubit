@@ -7,6 +7,8 @@ import tempfile
 import sqlite3
 import json
 import unittest
+import subprocess
+import threading
 from contextlib import closing
 from unittest.mock import patch
 
@@ -14,6 +16,42 @@ spec=importlib.util.spec_from_file_location('worker',pathlib.Path(__file__).with
 w=importlib.util.module_from_spec(spec);spec.loader.exec_module(w)
 
 class BackupTests(unittest.TestCase):
+    def test_copy_retry_keeps_heartbeat_alive_before_any_queued_job(self):
+        with tempfile.TemporaryDirectory() as directory:
+            pulsed=threading.Event();order=[]
+            settings={**w.DEFAULTS,'frequency':'manual','verifyDays':0,'offsiteEnabled':True}
+            def query(statement):
+                if statement.startswith('SELECT settings'):return json.dumps(settings)
+                if statement.startswith('SELECT timezone'):return 'UTC'
+                if statement.startswith('UPDATE backup_runtime'):pulsed.set()
+                return ''
+            def retry():
+                order.append('retry')
+                self.assertTrue(pulsed.wait(2),'Worker did not heartbeat during remote retry')
+                raise RuntimeError('HTTP 500')
+            with patch.object(w,'STATE',pathlib.Path(directory)),patch.object(w,'initialize'),patch.object(w,'run',return_value=b''),patch.object(w,'sql',side_effect=query),patch.object(w,'heartbeat',side_effect=lambda:order.append('status')),patch.object(w,'sync_remote',side_effect=retry),patch.object(w,'HEARTBEAT_SECONDS',0.01),patch.object(w.sys,'stderr',io.StringIO()):
+                w.cycle()
+            self.assertEqual(order[0:2],['status','retry']);self.assertEqual(order[-1],'status')
+
+    def test_heartbeat_refreshes_status_after_failure(self):
+        with patch.object(w,'heartbeat') as status:
+            with self.assertRaisesRegex(RuntimeError,'synthetic'):
+                with w.worker_heartbeat():raise RuntimeError('synthetic')
+            self.assertEqual(status.call_count,2)
+
+    def test_command_error_exposes_only_safe_diagnostic(self):
+        secret='PRIVATE-CREDENTIAL-OR-RECORD'
+        result=subprocess.CompletedProcess(['restic'],1,b'',('unexpected HTTP response (500): '+secret).encode())
+        with patch.object(w.subprocess,'run',return_value=result):
+            with self.assertRaisesRegex(RuntimeError,r'Command failed: restic \(exit 1, HTTP 500\)') as failure:w.run(['restic'])
+        self.assertNotIn(secret,str(failure.exception))
+
+    def test_retry_delay_starts_after_copy_finishes(self):
+        with tempfile.TemporaryDirectory() as directory:
+            with patch.object(w,'STATE',pathlib.Path(directory)),patch.object(w,'restic',side_effect=RuntimeError('offline')),patch.object(w,'nowstr',side_effect=['2026-11-07T12:00:00Z','2026-11-07T12:15:00Z']):
+                with self.assertRaises(RuntimeError):w.sync_remote()
+            self.assertEqual(json.loads((pathlib.Path(directory)/'remote-sync.json').read_text())['checkedAt'],'2026-11-07T12:15:00Z')
+
     def test_failed_copy_retries_without_pruning_local(self):
         with tempfile.TemporaryDirectory() as directory:
             root=pathlib.Path(directory)

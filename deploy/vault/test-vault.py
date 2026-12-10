@@ -80,6 +80,16 @@ class ReceiverTests(unittest.TestCase):
         finally:server.shutdown();server.server_close();thread.join()
 
 class RetentionTests(unittest.TestCase):
+    def test_partial_prune_repairs_receiver_objects(self):
+        with patch.object(m, 'restic', side_effect=RuntimeError('prune interrupted')), patch.object(m, 'run') as repair:
+            with self.assertRaisesRegex(RuntimeError, 'interrupted'):
+                m.prune_repository()
+            command = repair.call_args.args[0]
+            self.assertEqual(command[:3], ['find', str(m.ROOT/'repository/crm/data'), str(m.ROOT/'repository/crm/index')])
+            self.assertEqual(command[command.index('-uid') + 1], '0')
+            self.assertIn('--no-dereference', command)
+            self.assertIn('cubit-vault-repo:cubit-vault-repo', command)
+
     def test_receiver_age_and_verified_copy_survive_forged_dates(self):
         with tempfile.TemporaryDirectory() as directory:
             root=pathlib.Path(directory);(root/'operator').mkdir();(root/'status').mkdir();config=root/'config.json';config.write_text('{"retentionDays":30}')

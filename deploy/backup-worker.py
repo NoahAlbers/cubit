@@ -10,7 +10,7 @@ import re, secrets, shutil, sqlite3, subprocess, sys, tarfile, tempfile, time, u
 import threading
 import urllib.request
 import importlib.util
-from contextlib import closing
+from contextlib import closing, contextmanager
 from zoneinfo import ZoneInfo
 from urllib.parse import urlparse
 
@@ -22,6 +22,7 @@ CONFIG='/etc/cubit-backup/config.json'
 TAG='cubit-managed-v1'
 DOCUSEAL_DATA=pathlib.Path('/var/lib/docuseal/docuseal')
 DEFAULTS=dict(frequency='daily',time='02:15',timezone='America/New_York',weekday=0,monthday=1,localKeep=7,remoteKeep=30,offsiteEnabled=False,verifyDays=30)
+HEARTBEAT_SECONDS=45
 
 def validate(s):
     if set(s)!=set(DEFAULTS) or s['frequency'] not in ('manual','daily','weekly','monthly'): raise ValueError('Invalid schedule')
@@ -51,7 +52,13 @@ def slots(s,now):
 
 def run(args,*,env=None,input=None,timeout=1800,cwd=None):
     p=subprocess.run(args,input=input,stdout=subprocess.PIPE,stderr=subprocess.PIPE,env=env,timeout=timeout,cwd=cwd)
-    if p.returncode: raise RuntimeError('Command failed: '+pathlib.Path(args[0]).name)
+    if p.returncode:
+        # Do not publish raw stderr: database commands can include private data.
+        # These bounded signatures still distinguish common storage failures.
+        error=p.stderr.decode(errors='replace')
+        http=re.search(r'unexpected HTTP response \(([1-5][0-9]{2})\)',error)
+        reason=('HTTP '+http[1]) if http else next((label for needle,label in [('permission denied','permission denied'),('no space left on device','storage full'),('repository is already locked','repository locked')] if needle in error.lower()),None)
+        raise RuntimeError('Command failed: '+pathlib.Path(args[0]).name+' (exit '+str(p.returncode)+(', '+reason if reason else '')+')')
     return p.stdout
 
 def literal(value): return "CONVERT(0x"+str(value).encode().hex()+" USING utf8mb4)" if str(value) else "''"
@@ -186,6 +193,7 @@ def sync_remote():
         restic(['copy','--from-repo',REPO,'--from-password-file',KEY,'--tag',TAG],True)
         state['ok']=True
     finally:
+        state['checkedAt']=nowstr()
         temporary=marker.with_suffix('.tmp');temporary.write_text(json.dumps(state));temporary.chmod(0o600);temporary.replace(marker)
 
 def safe_extract(archive,destination):
@@ -297,6 +305,22 @@ def heartbeat():
         state['inventoryError']=True
     sql("INSERT INTO backup_runtime(id,detail,heartbeat) VALUES ('default',"+literal(json.dumps(state))+",UTC_TIMESTAMP()) ON DUPLICATE KEY UPDATE detail=VALUES(detail),heartbeat=VALUES(heartbeat)")
 
+@contextmanager
+def worker_heartbeat():
+    # Publish status before retries, and keep liveness independent of restic locks
+    # and slow HTTPS/inventory probes. Only the main thread refreshes detail.
+    heartbeat()
+    stop=threading.Event()
+    def pulse():
+        while not stop.wait(HEARTBEAT_SECONDS):
+            try:sql("UPDATE backup_runtime SET heartbeat=UTC_TIMESTAMP() WHERE id='default'")
+            except Exception:print('Heartbeat update failed',file=sys.stderr)
+    thread=threading.Thread(target=pulse,daemon=True);thread.start()
+    try:yield
+    finally:
+        stop.set();thread.join(timeout=60)
+        heartbeat()
+
 def cycle():
     initialize()
     # No other worker can be running while this process owns flock. Remove
@@ -307,11 +331,14 @@ def cycle():
     # flock guarantees no live worker owns these; recover interrupted operations visibly.
     sql("UPDATE backup_job SET status='Failed',finishedAt=UTC_TIMESTAMP(),result='{"+'"message":"Worker interrupted; retry the operation. Never restored over the working database."'+"}' WHERE status='Running'")
     settings=json.loads(sql("SELECT settings FROM backup_settings WHERE id='default'"));settings['timezone']=sql("SELECT timezone FROM organization_settings WHERE id='default'");settings=validate(settings)
+    with worker_heartbeat():process_cycle(settings)
+
+def process_cycle(settings):
     marker=STATE/'remote-sync.json'
     previous=json.loads(marker.read_text()) if marker.exists() else {}
     if settings['offsiteEnabled'] and (not previous or (not previous.get('ok') and (dt.datetime.now(UTC)-dt.datetime.fromisoformat(previous['checkedAt'])).total_seconds()>300)):
         try:sync_remote()
-        except Exception:print('Off-server copy will retry in five minutes.',file=sys.stderr)
+        except Exception as error:print('Off-server copy will retry in five minutes. '+type(error).__name__+': '+str(error),file=sys.stderr)
     now=dt.datetime.now(UTC);due,_=slots(settings,now)
     if due:
         jid=str(uuid.uuid5(uuid.NAMESPACE_URL,'cubit-backup:'+cfg['database']+':'+due[0]))
@@ -326,12 +353,6 @@ def cycle():
     job=json.loads(jobs)
     if job['kind'] not in ('backup','verify','prune'): raise ValueError('Invalid queued operation')
     sql("UPDATE backup_job SET status='Running',startedAt=UTC_TIMESTAMP() WHERE id="+literal(job['id']))
-    stop=threading.Event()
-    def pulse():
-        while not stop.wait(45):
-            try: heartbeat()
-            except Exception: print('Heartbeat update failed',file=sys.stderr)
-    thread=threading.Thread(target=pulse,daemon=True);thread.start()
     try:
         request=json.loads(job.get('request') or '{}')
         if job['kind']=='prune' and request.get('localKeep')!=settings['localKeep']: raise ValueError('Retention changed after confirmation; confirm again')
@@ -340,11 +361,8 @@ def cycle():
     except Exception as error:
         status='Failed';result={'message':('Backup' if job['kind']=='backup' else 'Local retention' if job['kind']=='prune' else 'Recovery test')+' did not finish. Check the server log and retry. The working database was not replaced.'}
         print(type(error).__name__+': '+str(error),file=sys.stderr)
-    finally:
-        stop.set();thread.join(timeout=60)
     sql("UPDATE backup_job SET status="+literal(status)+",finishedAt=UTC_TIMESTAMP(),result="+literal(json.dumps(result))+" WHERE id="+literal(job['id']))
     event(('Backup ' if job['kind']=='backup' else 'Local retention ' if job['kind']=='prune' else 'Recovery test ')+status.lower(),job['requestedBy'],{'job':job['id'],**result})
-    heartbeat()
 
 if __name__=='__main__':
     import fcntl

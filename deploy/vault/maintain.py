@@ -6,6 +6,19 @@ def now():return dt.datetime.now(dt.timezone.utc)
 def iso(d):return d.isoformat(timespec='seconds').replace('+00:00','Z')
 def run(args,env=None):return subprocess.check_output(args,env=env,stderr=subprocess.PIPE,timeout=3600)
 def restic(*args):return run(['restic','-r',str(ROOT/'repository/crm'),'--password-file','/etc/cubit-vault/repository.password',*args])
+def prune_repository():
+    # Restic's root-only maintenance key stays with the operator. A prune can
+    # rewrite indexes and data packs even when it fails partway through.
+    repository = ROOT / 'repository/crm'
+    try:
+        restic('prune')
+    finally:
+        run(['find', str(repository / 'data'), str(repository / 'index'),
+             '-xdev', '-regextype', 'posix-extended', '-type', 'f', '-links', '1',
+             '-uid', '0', '-regex', r'.*/[0-9a-f]{64}', '-exec', 'chown',
+             '--no-dereference', '--from=root', 'cubit-vault-repo:cubit-vault-repo',
+             '--', '{}', '+'])
+
 def status(value):
     target=ROOT/'status/backup.json';tmp=target.with_suffix('.tmp');tmp.write_text(json.dumps(value));tmp.chmod(0o644);tmp.replace(target)
 def cycle(restore=False,inventory=False):
@@ -45,7 +58,7 @@ def cycle(restore=False,inventory=False):
             # paused copy could resume with references to packs just pruned.
             result['maintenanceUntil']=iso(now()+dt.timedelta(seconds=1850));status(result)
             time.sleep(1850)
-            restic('check');restic('forget',*expired);restic('prune');restic('check')
+            restic('check');restic('forget',*expired);prune_repository();restic('check')
             result.pop('maintenanceUntil',None)
             rows=[r for r in rows if r['id']not in expired]
         result.update(ready=True,lastRestore=state.get('lastRestore'),snapshots=[{'id':r['id'],'receivedAt':state['firstSeen'][r['id']],'protectedUntil':iso(dt.datetime.fromisoformat(state['firstSeen'][r['id']].replace('Z','+00:00'))+dt.timedelta(days=days))} for r in rows])
