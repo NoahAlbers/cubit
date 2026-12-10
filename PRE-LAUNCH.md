@@ -45,6 +45,19 @@ starts. A vault prune had left encrypted objects unreadable by the backup receiv
 The affected files were repaired and the vault maintenance code updated. Independent
 backup-failure alerting and a replacement-host recovery rehearsal remain open.
 
+Codex verified the December 10 release rehearsal on the dedicated VPS. Snapshot
+`13f3c171cc12` restored from the backup server into an isolated MySQL instance
+in under four minutes. The review, synthetic demo and parallel schemas, waiver
+files and checksums passed. After clearing stale locks left by exited local
+processes, a subsequent backup completed both locally and off-server. Inventory
+then showed seven local and 54 remote snapshots. The 02:15 Eastern schedule was
+enabled. Release `2058b4d` passed [GitHub CI](https://github.com/NoahAlbers/cubit/actions/runs/48617576870)
+and activated in parallel review. The public HTTPS page and its JavaScript assets
+returned 200. The review service required the mirror and the demo used synthetic
+data. The next scheduled Tonic snapshot, captured at 13:45 Eastern, published at
+13:46 Eastern after activation. Operational credential rotation and mandatory
+staff MFA remain open.
+
 ## Verified foundations
 
 - [x] Integrate normal staff screens with pinned snapshots; reject parallel business
