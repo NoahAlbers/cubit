@@ -71,7 +71,11 @@ activate() {
   if [[ -n "$demo_backup" ]]; then install -m 644 "$release/deploy/cubit-demo.service" "$demo_unit" || return; fi
   ln -sfn "$release" /opt/cubit/current.next && mv -Tf /opt/cubit/current.next /opt/cubit/current || return
   systemctl daemon-reload || return
-  if [[ -n "$demo_backup" ]]; then systemctl restart cubit-demo || return; fi
+  systemctl enable cubit-review.service || return
+  if [[ -n "$demo_backup" ]]; then
+    systemctl enable cubit-demo.service || return
+    systemctl restart cubit-demo || return
+  fi
   systemctl restart cubit-review
 }
 if activate; then

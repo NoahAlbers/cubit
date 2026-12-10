@@ -25,4 +25,4 @@ IPAddressDeny=any
 IPAddressAllow=localhost
 
 [Install]
-WantedBy=multi-user.target
+WantedBy=multi-user.target mysql.service
