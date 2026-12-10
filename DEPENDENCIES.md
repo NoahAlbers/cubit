@@ -1,24 +1,25 @@
 # Dependency maintenance
 
-Last registry review: **2026-09-24**. Use stable releases, compatible peer dependencies,
+Release candidate reviewed **2026-12-10**. Use stable releases, compatible peer dependencies,
 and committed pnpm 9.15.9 lockfiles. Do not merge a version-only update without
 building and running its affected workflows.
 
 | Component | Selected release |
 | --- | --- |
-| Angular / Material / CLI / build | 22.2.0 |
+| Angular / Material / CLI / build | 22.2.7 / 22.2.7 / 22.2.8 / 22.2.8 |
 | TypeORM / reflect-metadata | 1.1.1 / 0.2.2 |
-| Express / dotenv | 5.2.1 / 18.0.3 |
-| Vitest / jsdom / Playwright | 5.0.1 / 30.1.1 / 1.63.0 |
+| Express / dotenv | 5.2.1 / 18.0.5 |
+| Vitest / jsdom / Playwright | 5.0.3 / 30.1.1 / 1.63.0 |
 | QR generator / Zone.js / tslib | 2.0.4 / 0.16.3 / 2.8.1 |
-| TypeScript / Node types | 6.0.3 / 22.20.4 |
-| Zod / ESLint / typescript-eslint / Prettier | 4.6.5 / 10.11.0 / 8.70.1 / 3.9.9 |
+| TypeScript / Node types | 6.0.3 / 22.20.5 |
+| Zod / ESLint / typescript-eslint / Prettier | 4.6.7 / 10.16.0 / 8.75.0 / 3.9.9 |
 | GitHub checkout / setup-node | 7.0.1 / 7.0.0, immutable commit pins |
 
-Every other direct npm dependency matched the registry's latest stable release
-in this review. Transitive dependencies were refreshed within their supported
-ranges. Full production **and development** dependency audits reported no known
-vulnerabilities in either project; that is a dated audit result, not a guarantee.
+The December update keeps Angular on the 22.2 patch line. Both frozen lockfiles
+passed pnpm's full audit, including development dependencies. The web lockfile
+uses a patched Terser for the Vite build. Application releases use the native
+Linux build tools. The optional WASM parser fallback reports an upstream peer
+version warning during dependency resolution.
 
 ## Compatibility constraints
 
@@ -42,8 +43,7 @@ those constraints when upgrading Angular, ts-node or the application runtime.
 
 ## Verification
 
-Use `pnpm outdated` in each project; the expected exceptions are TypeScript and
-Node types above. Run `pnpm audit --audit-level=high` in each project, including
+Use `pnpm outdated` in each project to review available updates against these constraints. Run `pnpm audit --audit-level=high` in each project, including
 development dependencies. CI builds both projects, runs frontend and security
 regressions, creates a disposable MySQL database solely from migrations, checks
 schema drift and upgrade preservation, and exercises staff/member browser flows.
