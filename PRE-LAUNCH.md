@@ -54,7 +54,7 @@ backup-failure alerting and a replacement-host recovery rehearsal remain open.
 
 On 2026-09-28, Codex deployed `2c1d132` after [GitHub CI 36420790584](https://github.com/NoahAlbers/cubit/actions/runs/36420790584) passed. The fresh off-server recovery checkpoint restored successfully into an isolated database, including waiver files and checksums. A final SQL recovery archive was retained root-only on both hosts before retiring the disposable review business records. All four staff identities and credential fingerprints were preserved, along with operational settings and audit history. Mandatory parallel mode is enabled; the old editable workspace cannot be selected. The deployed adapter matched every source member's identity, status and stored balance, all six dataset counts and the payment total. Every enabled and disabled key found its owner through member search. Three explicitly provisioned administrator accounts passed normal HTTPS sign-in, organization access and snapshot access after retirement. Recovery configuration was refreshed on the backup host. These checks do not establish physical door enforcement or approve operational cutover; historic billing projections remain estimates.
 
-On 2026-09-25, Codex deployed `0d8093f` after [GitHub CI 36182116117](https://github.com/NoahAlbers/cubit/actions/runs/36182116117) passed. A manual and a scheduled source snapshot published successfully; the next source run was scheduled 15 minutes later. Export/delivery took approximately 3â€“4 seconds. An exact replay was rejected as a duplicate without adding records. Source service start times and restart counts were unchanged. The source account has column-level SELECT only and password-column access was denied. Cubit's mirror reader has SELECT only; isolated tests rejected business writes, stale/conflicting links, demo access, malformed snapshots and interrupted imports. Desktop/mobile synthetic UI checks and the deployed reader passed. The backup VPS independently restored all three databases, including mirror counts/payment totals/table integrity, with no working database replaced. Recovery configuration was refreshed in the authorized root-only archive. Existing staff MFA was not bypassed for browser verification.
+On 2026-09-25, Codex deployed `0d8093f` after [GitHub CI 36182116117](https://github.com/NoahAlbers/cubit/actions/runs/36182116117) passed. A manual and a scheduled source snapshot published successfully; the next source run was scheduled 15 minutes later. Export/delivery took approximately 3–4 seconds. An exact replay was rejected as a duplicate without adding records. Source service start times and restart counts were unchanged. The source account has column-level SELECT only and password-column access was denied. Cubit's mirror reader has SELECT only; isolated tests rejected business writes, stale/conflicting links, demo access, malformed snapshots and interrupted imports. Desktop/mobile synthetic UI checks and the deployed reader passed. The backup VPS independently restored all three databases, including mirror counts/payment totals/table integrity, with no working database replaced. Recovery configuration was refreshed in the authorized root-only archive. Existing staff MFA was not bypassed for browser verification.
 
 - [ ] Observe at least a full day of scheduled snapshots, including Tonic's nightly
   payment import; investigate failures and reconciliation differences. Owner: Unassigned.
@@ -65,11 +65,11 @@ On 2026-09-25, Codex deployed `0d8093f` after [GitHub CI 36182116117](https://gi
   matches are not sufficient; subscription cancellation processing remains disabled.
   Owner: Unassigned.
 
-On 2026-09-25, Codex deployed `f7300c3` after [GitHub CI 36163957957](https://github.com/NoahAlbers/cubit/actions/runs/36163957957) passed. Trusted-browser metadata, private successful-sign-in history, organization time zone/currency, administrator backup-failure reviews, and retained health charts passed isolated database/browser tests and desktop/mobile layout checks. Fresh and existing schemas matched the entities. Both hosted workspaces applied migrations 14â€“19 after backups; HTTPS, the administrator MFA challenge, services and backup-worker heartbeat passed. Review health samples were confirmed in storage; demo sample storage remained empty. Eastern Time (`America/New_York`) and USD remain the defaults. Approximate sign-in location still requires an operator-maintained local City MMDB file. Real administrator pages were not accessed by bypassing MFA; their interaction checks used the local/isolated workspaces. These results do not close the operational gates below.
+On 2026-09-25, Codex deployed `f7300c3` after [GitHub CI 36163957957](https://github.com/NoahAlbers/cubit/actions/runs/36163957957) passed. Trusted-browser metadata, private successful-sign-in history, organization time zone/currency, administrator backup-failure reviews, and retained health charts passed isolated database/browser tests and desktop/mobile layout checks. Fresh and existing schemas matched the entities. Both hosted workspaces applied migrations 14–19 after backups; HTTPS, the administrator MFA challenge, services and backup-worker heartbeat passed. Review health samples were confirmed in storage; demo sample storage remained empty. Eastern Time (`America/New_York`) and USD remain the defaults. Approximate sign-in location still requires an operator-maintained local City MMDB file. Real administrator pages were not accessed by bypassing MFA; their interaction checks used the local/isolated workspaces. These results do not close the operational gates below.
 
 On 2026-09-25, Codex verified the MFA-only sign-in screen and optional 30-day browser trust using an isolated database and browser: passwords remain required, tokens are hashed, expiry is absolute, fresh MFA is required for issuance, and forgetting computers ends all sessions. Fresh/existing-schema migration checks passed; local migration 13 followed a database backup. Report view toggles were checked for stable scroll and zero report refetches. Staff-only system diagnostics and demo isolation passed. These checks do not replace the operational policy and independent-review gates below.
 
-Security follow-up verified by Codex on 2026-09-25 with isolated database/browser regressions, frontend tests, builds, and fresh/existing-schema migration checks: Administration-only backup settings/pruning; account-ID upload quotas and persistent upload limits; demo-waiver compliance isolation; link-only password assignment and reasons for staff email corrections; persistent escalating MFA cooldowns; bounded member-directory access; and malformed portal-input handling. Mandatory staff MFA and protected off-server recovery remain launch gates. Release `bbf54e0` passed [GitHub CI 36133890423](https://github.com/NoahAlbers/cubit/actions/runs/36133890423) and was deployed to review by Codex on 2026-09-25. Both review and demo applied migration 12 with no schema drift; local migration also completed after a backup. HTTPS, service health, the administrator MFA challenge, and synthetic-demo API checks passed. Authenticated review-page verification was limited by the administratorâ€™s enrolled authenticator; no MFA code was attempted or bypassed.
+Security follow-up verified by Codex on 2026-09-25 with isolated database/browser regressions, frontend tests, builds, and fresh/existing-schema migration checks: Administration-only backup settings/pruning; account-ID upload quotas and persistent upload limits; demo-waiver compliance isolation; link-only password assignment and reasons for staff email corrections; persistent escalating MFA cooldowns; bounded member-directory access; and malformed portal-input handling. Mandatory staff MFA and protected off-server recovery remain launch gates. Release `bbf54e0` passed [GitHub CI 36133890423](https://github.com/NoahAlbers/cubit/actions/runs/36133890423) and was deployed to review by Codex on 2026-09-25. Both review and demo applied migration 12 with no schema drift; local migration also completed after a backup. HTTPS, service health, the administrator MFA challenge, and synthetic-demo API checks passed. Authenticated review-page verification was limited by the administrator’s enrolled authenticator; no MFA code was attempted or bypassed.
 
 
 - [x] Patch backend dependencies, remove unused vulnerable packages, add weekly
@@ -119,7 +119,7 @@ returns 200. This is review verification, not authorization for live cutover.
 
 ## 1. Accounts and access
 
-Owner: **Unassigned â€” account administrator**. Target: **Unassigned**. Sign-off: **Pending**.
+Owner: **Unassigned — account administrator**. Target: **Unassigned**. Sign-off: **Pending**.
 
 - [ ] Reconcile duplicate normalized login emails without silently merging member,
   payment or waiver history. Install and test a unique normalized-email constraint.
@@ -146,7 +146,7 @@ Owner: **Unassigned â€” account administrator**. Target: **Unassigned**. Si
 
 ## 2. Backups and recovery
 
-Owner: **Unassigned â€” server/backup operator**. Target: **Unassigned**. Sign-off: **Pending**.
+Owner: **Unassigned — server/backup operator**. Target: **Unassigned**. Sign-off: **Pending**.
 
 Latest local evidence: on 2026-09-24, review release `0c58159` created v2 snapshot
 `c2dff18856f1` and successfully restored it into an isolated database, checking
@@ -199,7 +199,7 @@ verified the deployed result. This is **not** an off-server or fresh-VPS rehears
 
 ## 3. Waivers and DocuSeal
 
-Owner: **Unassigned â€” waiver administrator and server operator**. Target: **Unassigned**. Sign-off: **Pending**.
+Owner: **Unassigned — waiver administrator and server operator**. Target: **Unassigned**. Sign-off: **Pending**.
 
 - [ ] Restrict the public DocuSeal proxy to necessary signing/file/assets paths;
   verify its admin sign-in returns 404 externally or is behind an approved allowlist.
@@ -219,7 +219,7 @@ Owner: **Unassigned â€” waiver administrator and server operator**. Target:
 
 ## 4. Database, dependencies and application verification
 
-Owner: **Unassigned â€” technical release owner**. Target: **Unassigned**. Sign-off: **Pending**.
+Owner: **Unassigned — technical release owner**. Target: **Unassigned**. Sign-off: **Pending**.
 
 - [x] Replace startup schema changes and synchronization with versioned migrations
   run by the deployment operator. Build a fresh database using only migrations and
@@ -234,7 +234,7 @@ Owner: **Unassigned â€” technical release owner**. Target: **Unassigned**. 
 - [x] Complete the specified major backend upgrades in separate reviewed pull
   requests: TypeORM 1.x, Express 5.x, compatible current TypeScript, dotenv and
   reflect-metadata. Do not merge dependency branches solely because one check is green.
-  Separate PRs #13â€“#20 cover the backend majors, compatible TypeScript 6, frontend
+  Separate PRs #13–#20 cover the backend majors, compatible TypeScript 6, frontend
   libraries/tests and pinned current GitHub Actions. See [dependency maintenance](DEPENDENCIES.md)
   for current versions and upstream compatibility limits. Combined PR #21 passed
   CI `36040603185`; release `e87e500` was deployed and verified by Codex on
@@ -249,7 +249,7 @@ Owner: **Unassigned â€” technical release owner**. Target: **Unassigned**. 
 - [x] Cover login, member directory/profile and portal with frontend smoke tests;
   run isolated end-to-end verification in CI. Evidence: `922b25f`, CI run
   `36034566869`, deployed to review on 2026-09-24. Codex verified 14 component
-  tests, login at 320â€“2560px, and a browser â†’ API â†’ disposable MySQL walkthrough.
+  tests, login at 320–2560px, and a browser → API → disposable MySQL walkthrough.
   Profile draft/save behavior and copy-control containment at 390px and 1280px
   also passed. Trusted HTTPS health and all three hosted services were verified.
   This does not replace staff acceptance below.
@@ -264,7 +264,7 @@ Owner: **Unassigned â€” technical release owner**. Target: **Unassigned**. 
 
 ## 5. Doors, payments and imported records
 
-Owner: **Unassigned â€” door maintainer, payment administrator and membership officer**.
+Owner: **Unassigned — door maintainer, payment administrator and membership officer**.
 Target: **Unassigned**. Sign-off: **Pending**.
 
 - [ ] Agree on and implement an authenticated per-device door protocol (mTLS or
@@ -316,7 +316,7 @@ Target: **Unassigned**. Sign-off: **Pending**.
 
 ## 6. Hosting, privacy and operational sign-off
 
-Owner: **Unassigned â€” deployment operator and makerspace launch approver**.
+Owner: **Unassigned — deployment operator and makerspace launch approver**.
 Target: **Unassigned**. Sign-off: **Pending**.
 
 - [ ] Confirm the exact operational hostname and DNS ownership. Prior discussion

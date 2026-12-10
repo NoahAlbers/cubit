@@ -9,13 +9,17 @@ source_dir=/opt/cubit/source
 if [[ ${1:-} == --bundle && ${2:-} == /home/ubuntu/cubit-source.bundle && $# -eq 2 ]]; then
   runuser -u ubuntu -- git -C "$source_dir" bundle verify "$2"
   runuser -u ubuntu -- git -C "$source_dir" fetch "$2" refs/remotes/origin/main:refs/remotes/origin/main
-elif [[ $# -eq 0 ]]; then
+elif [[ $# -eq 0 || ( $# -eq 2 && ${1:-} == --revision && ${2:-} =~ ^[0-9a-f]{40}$ ) ]]; then
   runuser -u ubuntu -- env GIT_TERMINAL_PROMPT=0 git -C "$source_dir" fetch origin main
 else
-  echo 'Usage: cubit-update [--bundle /home/ubuntu/cubit-source.bundle]' >&2
+  echo 'Usage: cubit-update [--revision FULL_SHA | --bundle /home/ubuntu/cubit-source.bundle]' >&2
   exit 1
 fi
 revision=$(runuser -u ubuntu -- git -C "$source_dir" rev-parse origin/main)
+if [[ ${1:-} == --revision && $revision != "$2" ]]; then
+  echo 'Main has moved since the candidate passed checks. Review the new revision before deploying.' >&2
+  exit 1
+fi
 release="/opt/cubit/releases/${revision}-$(date -u +%Y%m%dT%H%M%SZ)"
 previous=''
 if [[ -L /opt/cubit/current && -d /opt/cubit/current ]]; then
@@ -78,10 +82,25 @@ activate() {
   fi
   systemctl restart cubit-review
 }
+# Validate the deployed workspace against the host's configured mirror policy.
+workspace_ready() {
+  curl --max-time 3 -fsS "http://127.0.0.1:$1/health" |
+    python3 -c 'import json,sys
+h=json.load(sys.stdin)
+mode,required=sys.argv[1:]
+ok=h.get("mode")==mode and h.get("databaseReady") is True
+if required=="yes":
+    ok=ok and h.get("parallelRequired") is True and h.get("parallelIntegrated") is True
+if mode=="hosted-demo":
+    ok=ok and h.get("dataMode")=="demo" and h.get("parallelIntegrated") is False
+sys.exit(0 if ok else 1)' "$2" "$3"
+}
+require_mirror=no
+if grep -Eq '^PARALLEL_REQUIRED=true[[:space:]]*$' /etc/cubit/review.env; then require_mirror=yes; fi
 if activate; then
   for attempt in $(seq 1 30); do
-    if curl -fsS http://127.0.0.1:5001/health | grep -q '"mode":"hosted-review"'; then
-      if [[ -n "$demo_backup" ]] && ! curl -fsS http://127.0.0.1:5002/health | grep -q '"mode":"hosted-demo"'; then
+    if workspace_ready 5001 hosted-review "$require_mirror"; then
+      if [[ -n "$demo_backup" ]] && ! workspace_ready 5002 hosted-demo no; then
         sleep 1
         continue
       fi
